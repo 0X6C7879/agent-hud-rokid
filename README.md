@@ -1,91 +1,171 @@
+<div align="center">
+
 # Agent HUD for Rokid Glasses
 
-在 Rokid 单色绿光眼镜上查看 AI Agent（Claude / Codex / Antigravity）的额度、会话和待处理请求，并可用语音给会话回复消息。数据来自同一局域网内配对好的 Agent HUD Bridge（桥接服务，不在本仓库内）。
+**在 Rokid 眼镜上随时查看 AI 编程 Agent 的状态，用语音回复它们。**
 
-## 导入 AIUI Studio
+![Platform](https://img.shields.io/badge/platform-Rokid%20Glasses-2ea44f)
+![Runtime](https://img.shields.io/badge/runtime-AIUI-blue)
+![Agents](https://img.shields.io/badge/agents-Claude%20%7C%20Codex%20%7C%20Antigravity-orange)
+![Version](https://img.shields.io/badge/version-0.1.0-lightgrey)
 
-1. 打开 AIUI Studio → **新建智能体** → **本地导入（系统目录）**。
-2. 选择本目录 `agent-hud-rokid/`（即包含 `app.json` 的这一层）。
-3. 连接 Rokid 眼镜真机调试。
+</div>
 
-目录本身就是可上传的智能体包，无需构建：
+Agent HUD 是一个运行在 Rokid 单色绿光眼镜上的 AIUI 智能体。它通过同一局域网内的 **Agent HUD Bridge** 读取 Claude Code、Codex、Antigravity 的额度、会话和待处理请求，让你不用回到电脑前，就能掌握 Agent 的进度并给它们回话。
+
+## ✨ 功能
+
+- **额度一览**：每个 provider 一个额度环，显示最紧张的窗口及重置时间
+- **会话列表**：按「运行中」「最近 24 小时」分组，等你处理的会话排最前
+- **语音回复**：在会话里听写，确认后才发送
+- **乐奇直达**：对眼镜原生助手说「回复 Codex：可以，继续」，直接打开对应会话并填好草稿
+- **主页 Widget**：额度年轮、会话两种 Widget，各有小（1x1）和大（1x2）两种尺寸
+- **安全优先**：听写结果只作为草稿，**必须单击才会发送**；权限审批请求只展示，不自动应答
+
+## 🧭 工作原理
 
 ```text
-agent-hud-rokid/
-├── AGENTS.md          智能体说明
-├── app.json           页面与权限声明（CAMERA, RECORD_AUDIO）
-├── app.js / app.wxss  应用入口与全局样式
-├── pages/
-│   ├── index/         首页：额度环 + 会话列表 + 交互请求
-│   ├── detail/        会话详情 + 语音回复
-│   └── pair/          扫码配对（无摄像头时可粘贴链接）
-├── widgets/          常驻主页 Widget：额度年轮、会话，各有 1x1（小）/ 1x2（大）
-├── lib/               bridge 通信、文案、额度环绘制、语音识别
-└── assets/            各 provider 图标
+┌──────────────┐   HTTP + SSE (LAN)   ┌──────────────┐   POST /v1/prompt   ┌───────────────┐
+│ Rokid Glasses │ ───────────────────▶ │ Agent HUD    │ ──────────────────▶ │ Agent HUD App │
+│ (本仓库)       │ ◀─────────────────── │ Bridge (Mac) │ ◀────────────────── │ Claude / Codex │
+└──────────────┘   Bearer token       └──────────────┘                     └───────────────┘
 ```
 
-## 使用前准备：Bridge
+眼镜端只与 Bridge 通信。Bridge 不在本仓库内。
 
-眼镜端需要连上局域网内的 Bridge，要求：
+## 🚀 快速开始
 
-- 地址为私有网段 IP（`10.*` / `172.16–31.*` / `192.168.*` / `127.*`），端口固定 `8787`，HTTP。
-- 眼镜与 Bridge 在同一 Wi‑Fi。
-- 接口：`GET /v1/view`、`GET /v1/events`（SSE）、`GET /v1/session/:provider/:id`、`POST /v1/reply`，均使用 `Authorization: Bearer <token>`。
-- `/v1/view` 的 `sessions` 与 Mac 面板「最近 24 小时」一致（运行中 + 历史，每项带 `active`、`tokens`）；眼镜端按「运行中」「最近 24 小时」分组显示。旧版 Bridge 只返回运行中的会话，会导致列表为空。
-- 发送消息：Bridge 通过 Agent HUD App 自己的局域网接口 `POST /v1/prompt`（与 App 网页工作台回复同一路径）以“你本人”的身份把文字送进会话；Agent 之间的 `send_message` 会拒绝不属于任何会话的发送者。需要 Bridge 先与 App 配对一次：Agent HUD 设置 → 局域网 → 打开「与已配对手机共享」→ 配对设备 → 复制链接，然后在 Bridge 目录运行 `pnpm pair-app '<链接>'`。凭据存于 `~/.agent-hud-rokid/`（仅本人可读），眼镜的配对口令也存在那里，重启 Bridge 不再需要重新配对眼镜。
-- 配对链接格式：`agenthud://pair?payload=<base64url JSON>`，JSON 为 `{"schemaVersion":1,"endpoint":"http://192.168.x.x:8787","token":"<43 位>"}`。
+### 前置条件
 
-## 操作方式
+- Rokid Glasses 真机，以及 AIUI Studio
+- 在 Mac 上运行的 Agent HUD Bridge，并与 Agent HUD App 完成配对（见 [Bridge 配置](#-bridge-配置)）
+- 眼镜与 Bridge 连在同一个 Wi‑Fi 上
 
-镜腿：**单击** = 确认，**双击** = 返回，**前后滑动** = 移动选中项或滚动。选中项高亮，单击执行的就是它；页面底部提示可用操作。
+### 安装
+
+本目录就是可直接上传的智能体包，**无需构建**：
+
+1. 打开 AIUI Studio → **新建智能体** → **本地导入（系统目录）**
+2. 选择本仓库根目录（包含 `app.json` 的那一层）
+3. 连接 Rokid 眼镜真机调试
+
+### 配对
+
+1. 在 Mac 上启动 Bridge，它会打印配对二维码和 `agenthud://pair?…` 链接
+2. 眼镜上打开 Agent HUD，单击进入配对页，扫描 **Rokid Bridge** 的二维码
+3. 没有摄像头的环境（Studio 模拟器、网页预览）扫码失败后会出现输入框，粘贴链接后单击配对
+
+> [!NOTE]
+> 要扫的是 Bridge 的二维码，而不是 Agent HUD App 设置里的邀请码。邀请码走自签名 HTTPS，AIUI 网络 API 无法信任。
+
+## 🕶️ 使用
+
+### 镜腿手势
+
+| 手势 | 作用 |
+| --- | --- |
+| 单击 | 确认 / 执行选中项 |
+| 双击 | 返回 |
+| 前后滑动 | 移动选中项或滚动 |
+
+### 各页面操作
 
 | 场景 | 操作 |
 | --- | --- |
-| 首页收起态 | 单击展开；双击退出智能体 |
-| 首页展开态 | 滑动选择会话（没有会话时滑动滚动面板），单击打开；双击收起。已配对且连接正常时不再显示「配对设备」，连接失败时才会和「刷新数据」一起出现 |
-| 首页语音（收起或展开均可） | 唤醒后说「额度 / 会话 / 交互请求 / 收起」（句中包含即可，如“看看额度”），或会话标题；说「Claude」「Codex」打开该 provider 最近的会话；说「给 Claude 发消息：帮我跑测试」会打开会话并把后半句填为草稿，**仍需单击才发送**。听不懂时首页会显示识别到的原话 |
-| 配对 | 单击扫描 Mac 上 **Rokid Bridge** 的配对二维码（不是 Agent HUD App 设置里的邀请码：那是自签名 HTTPS，AIUI 网络 API 无法信任）；双击返回。没有摄像头的环境（Studio 模拟器、网页预览）扫码失败后会出现输入框，粘贴 Bridge 打印的 `agenthud://pair?…` 链接后单击配对 |
-| 会话详情 | 标题栏显示会话名和状态，每 3 秒刷新（发送后能看到回复）。单击「说话」（或语音唤醒）→ 单击结束 → 草稿下方出现「发送 / 重说 / 丢弃」，滑动切换、单击执行，**只有单击「发送」才发送**；其余滑动滚动内容；双击返回首页 |
+| 首页（收起） | 单击展开；双击退出智能体 |
+| 首页（展开） | 滑动选择会话（没有会话时滚动面板），单击打开；双击收起。连接失败时会出现「刷新数据」和「配对设备」 |
+| 首页语音 | 唤醒后说「额度 / 会话 / 交互请求 / 收起」或会话标题；说「Claude」「Codex」打开该 provider 最近的会话；说「给 Claude 发消息：帮我跑测试」会打开会话并填好草稿 |
+| 会话详情 | 每 3 秒刷新。单击「说话」→ 单击结束 → 在「发送 / 重说 / 丢弃」中滑动选择，单击执行；双击返回首页 |
 
-听写时，识别到的文字会实时显示在底部的绿色框里（◉ …），说完后成为草稿或执行为指令。
+听写时，识别到的文字会实时显示在底部绿色框中（`◉ …`）。
 
-安全约定：听写结果只作为草稿，不会自动发送；权限审批请求只展示，眼镜端不会自动应答。
+### 用乐奇操作
 
-## 用乐奇操作
-
-不用先打开 Agent HUD，直接对原生乐奇说即可，例如：
+不用先打开 Agent HUD，直接对眼镜原生助手乐奇说：
 
 - 「乐奇，看看我的 Claude 额度」「乐奇，我的会话」「乐奇，有什么要我处理的」
 - 「乐奇，让 Claude 帮我跑一下测试」「乐奇，给 Codex 发消息：修一下 lint」
-- Agent 完成或在等你时：「乐奇，回复 Codex：可以，继续」「乐奇，告诉 Claude 用方案二」——打开该 Agent 最近的会话，把这句填为草稿
+- 「乐奇，回复 Codex：可以，继续」「乐奇，告诉 Claude 用方案二」
 
-乐奇根据 `AGENTS.md` 和首页 `<script def>` 里的 `description` / `schema`（`show`、`provider`、`message`）决定打开 Agent HUD 并传参。首页拿到参数后等首次数据到达再执行：定位到对应部分，或打开该 provider 最近的会话并把 `message` 填为草稿——**仍需单击才发送**。未配对或连不上时会展开面板显示原因。
+乐奇根据 [`AGENTS.md`](AGENTS.md) 和首页 `<script def>` 里的 `schema`（`show`、`provider`、`message`）打开 Agent HUD 并传入参数。首页收到首批数据后再执行：定位到对应区域，或打开该 provider 最近的会话并填好草稿。**草稿仍需单击才发送。** 已经在 Agent HUD 内时，「乐奇」唤醒词由 Agent HUD 自己接管。
 
-已在 Agent HUD 里时，说「乐奇」会被 Agent HUD 自己接管（见上表“首页语音”），听到提示后再说指令。
+### 主页 Widget
 
-## 主页 Widget
-
-在眼镜主页的 Widget 管理里添加，选「小」或「大」即选尺寸（AIUI 一个 Widget 入口对应一个固定尺寸，所以每种各声明了两个入口，逻辑共用 `lib/widgets.js`）。都复用智能体里的配对信息，需先完成配对；显示时实时更新，隐藏时断开。
+在眼镜主页的 Widget 管理中添加。AIUI 中一个 Widget 入口只对应一个固定尺寸，所以每种 Widget 声明了两个入口，逻辑共用 [`lib/widgets.js`](lib/widgets.js)。
 
 | Widget | 小（1x1） | 大（1x2） |
 | --- | --- | --- |
-| 额度年轮 | 三个 44px 额度环 + 各自最紧张的额度数字 | 60px 额度环 + 数字 + 最紧张窗口的重置时间 |
-| 会话 | 标题栏「会话 N」+ `△ 待处理数`；最需要关注的 2 个会话（图标 + 标题，等待中的标 △） | 同标题栏；3 个会话，每行图标 · 标题 · 项目 · 状态，等待中状态反色高亮 |
+| 额度年轮 | 三个 44px 额度环 + 最紧张的额度数字 | 60px 额度环 + 数字 + 重置时间 |
+| 会话 | 「会话 N」+ `△ 待处理数`，显示 2 个最需关注的会话 | 显示 3 个会话：图标 · 标题 · 项目 · 状态，等待中的反色高亮 |
 
-会话排序：等待你处理的排最前，其余按 Bridge 给出的顺序。未配对显示「配对设备」，断开显示「△ 还没连上」。
+Widget 复用智能体的配对信息，显示时实时更新，隐藏时断开。
 
-## 调试检查清单
+## 🔌 Bridge 配置
 
-- [ ] 首次打开显示「配对设备」提示，单击展开、再单击进入扫码，扫码后回到首页并加载出额度
-- [ ] 断开 Bridge 后首页显示「还没连上」，选中「刷新数据」单击可恢复
-- [ ] 会话详情能显示最近回复；语音听写 → 发送 → 显示「完成」
-- [ ] 相机 / 麦克风权限被拒时出现错误提示而非卡死
-- [ ] 配对成功返回首页后，首页处于收起态；单击展开显示会话，不会再次进入配对页
-- [ ] 收起态语音说「额度」「会话」能展开并定位；说「给 Claude 发消息……」进入会话并显示草稿
-- [ ] 在眼镜主页对乐奇说「让 Claude 帮我跑一下测试」，打开 Agent HUD 并在 Claude 最近的会话里显示草稿；单击才发送
-- [ ] 主页分别添加 4 个 Widget（额度年轮 / 会话 × 小 / 大），额度环能画出，内容不溢出
+眼镜端对 Bridge 有以下要求：
 
-## 已知限制
+- **地址**：私有网段 IP（`10.*` / `172.16–31.*` / `192.168.*` / `127.*`），端口 `8787`，HTTP
+- **鉴权**：所有请求带 `Authorization: Bearer <token>`
+- **接口**：
 
-- 额度环固定画在首页顶部的 3 个 canvas 上（`ring-claude` / `ring-codex` / `ring-antigravity`），展开面板时仍保留在顶部。新增 provider 需在 `pages/index/index.ink` 中再加一个 canvas 和图标，否则它只出现在面板列表里、没有额度环。
-- SSE 断开后不会自动重连，需要手动「刷新数据」。
+  | 方法 | 路径 | 说明 |
+  | --- | --- | --- |
+  | `GET` | `/v1/view` | 额度、会话（运行中 + 最近 24 小时，每项带 `active`、`tokens`）、交互请求 |
+  | `GET` | `/v1/events` | SSE 推送 |
+  | `GET` | `/v1/session/:provider/:id` | 会话详情 |
+  | `POST` | `/v1/reply` | 发送回复 |
+
+- **配对链接**：`agenthud://pair?payload=<base64url JSON>`，JSON 格式为：
+
+  ```json
+  { "schemaVersion": 1, "endpoint": "http://192.168.x.x:8787", "token": "<43 位>" }
+  ```
+
+**发送消息**需要 Bridge 先与 Agent HUD App 配对一次。配对后，Bridge 通过 App 的局域网接口 `POST /v1/prompt` 以你本人的身份发送消息：
+
+1. Agent HUD App → 设置 → 局域网 → 打开「与已配对手机共享」→ 配对设备 → 复制链接
+2. 在 Bridge 目录运行：
+
+   ```bash
+   pnpm pair-app '<链接>'
+   ```
+
+凭据保存在 `~/.agent-hud-rokid/`（仅本人可读），Bridge 重启后眼镜无需重新配对。
+
+> [!WARNING]
+> 旧版 Bridge 的 `/v1/view` 只返回运行中的会话，眼镜端的会话列表会是空的。
+
+## 📁 项目结构
+
+```text
+.
+├── AGENTS.md          乐奇路由说明
+├── app.json           页面与权限声明（CAMERA, RECORD_AUDIO）
+├── app.js / app.wxss  入口与全局样式
+├── pages/
+│   ├── index/         首页：额度环 + 会话列表 + 交互请求
+│   ├── detail/        会话详情 + 语音回复
+│   └── pair/          扫码配对
+├── widgets/           主页 Widget（quota / sessions × 1x1 / 1x2）
+├── lib/               Bridge 通信、文案、额度环绘制、语音识别
+└── assets/            provider 图标
+```
+
+## 🧪 真机测试清单
+
+- [ ] 首次打开显示「配对设备」；扫码后回到首页（收起态）并加载出额度
+- [ ] 断开 Bridge 后显示「还没连上」，单击「刷新数据」可恢复
+- [ ] 会话详情显示最近回复；听写 → 发送 → 显示「完成」
+- [ ] 拒绝相机 / 麦克风权限时显示错误提示，不会卡死
+- [ ] 收起态语音说「额度」「会话」能展开并定位；「给 Claude 发消息……」进入会话并显示草稿
+- [ ] 在眼镜主页对乐奇说「让 Claude 帮我跑一下测试」，打开 Claude 最近的会话并显示草稿
+- [ ] 4 个 Widget 都能添加，额度环正常绘制，内容不溢出
+
+## ⚠️ 已知限制
+
+- 额度环固定画在首页顶部的 3 个 canvas 上（`ring-claude` / `ring-codex` / `ring-antigravity`）。新增 provider 需要在 [`pages/index/index.ink`](pages/index/index.ink) 中添加 canvas 和图标，否则新 provider 只出现在列表中，没有额度环。
+- SSE 断开后不会自动重连，需要手动单击「刷新数据」。
+
+## 🤝 贡献
+
+欢迎提交 Issue 和 Pull Request。提交前请在真机上跑一遍[测试清单](#-真机测试清单)，并遵守安全约定：**听写结果不得自动发送，权限请求不得自动应答。**

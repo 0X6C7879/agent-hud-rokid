@@ -1,0 +1,69 @@
+.shell {
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 14px;
+  box-sizing: border-box;
+  color: rgba(64, 255, 94, 0.72);
+  background-color: transparent;
+  font-size: 14px;
+}
+.header, .line {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.header { min-height: 38px; margin-bottom: 4px; }
+.body { flex: 1; min-height: 0; width: 100%; }
+.grow { flex: 1; min-width: 0; }
+.title { color: #40ff5e; font-size: 16px; font-weight: 500; }
+.section {
+  margin-top: 10px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(64, 255, 94, 0.24);
+}
+.mark { width: 20px; height: 20px; flex-shrink: 0; }
+.dim { color: rgba(64, 255, 94, 0.48); }
+.number { font-family: monospace; }
+.notice { margin: 5px 0; }
+.text-block { margin: 4px 0 8px; line-height: 21px; }
+.alert { color: #40ff5e; padding: 0 4px; border: 1px solid #40ff5e; border-radius: 4px; }
+.row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-bottom-color: rgba(64, 255, 94, 0.24);
+  border-radius: 4px;
+}
+.row.selected { color: #40ff5e; border-color: rgba(64, 255, 94, 0.72); background-color: rgba(64, 255, 94, 0.12); }
+.hint { margin-top: 4px; font-size: 13px; }
+.clipped { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Buttons the swipes move a highlight through; the highlighted one is what a tap runs. */
+.actions, .choices { display: flex; flex-direction: row; gap: 8px; }
+.actions { margin-top: 6px; }
+.choices { flex: 1; }
+.action {
+  flex: 1;
+  min-height: 36px;
+  line-height: 34px;
+  text-align: center;
+  border: 1px solid rgba(64, 255, 94, 0.48);
+  border-radius: 4px;
+}
+.action.selected { color: #40ff5e; border-color: rgba(64, 255, 94, 0.72); background-color: rgba(64, 255, 94, 0.12); }
+/* What the wearer is saying, as recognition hears it. */
+.heard {
+  margin-top: 6px;
+  padding: 6px 10px;
+  color: #40ff5e;
+  line-height: 20px;
+  border: 1px solid #40ff5e;
+  border-radius: 8px;
+  background-color: rgba(64, 255, 94, 0.12);
+}

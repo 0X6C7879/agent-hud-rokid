@@ -1,0 +1,45 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/detail/index",
+    "pages/pair/index"
+  ],
+  "widgets": [
+    {
+      "path": "widgets/quota-1x1/index",
+      "family": "1x1",
+      "placement": "persistent",
+      "displayName": "额度年轮（小）",
+      "description": "三家额度环和最紧张的剩余额度。"
+    },
+    {
+      "path": "widgets/quota-1x2/index",
+      "family": "1x2",
+      "placement": "persistent",
+      "displayName": "额度年轮（大）",
+      "description": "更大的额度环，附最紧张窗口的重置时间。"
+    },
+    {
+      "path": "widgets/sessions-1x1/index",
+      "family": "1x1",
+      "placement": "persistent",
+      "displayName": "会话（小）",
+      "description": "会话数、待处理数和最需要关注的两个会话。"
+    },
+    {
+      "path": "widgets/sessions-1x2/index",
+      "family": "1x2",
+      "placement": "persistent",
+      "displayName": "会话（大）",
+      "description": "最需要关注的三个会话，含项目与状态。"
+    }
+  ],
+  "permissions": [
+    "INTERNET",
+    "CAMERA",
+    "RECORD_AUDIO"
+  ],
+  "window": {
+    "navigationBarTitleText": "Agent HUD"
+  }
+}

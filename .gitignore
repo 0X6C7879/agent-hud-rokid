@@ -1,0 +1,4 @@
+.DS_Store
+node_modules/
+# 含 Bridge 局域网地址与配对口令
+pairing/

@@ -7,6 +7,7 @@
 ![Platform](https://img.shields.io/badge/platform-Rokid%20Glasses-2ea44f)
 ![Runtime](https://img.shields.io/badge/runtime-AIUI-blue)
 ![Agents](https://img.shields.io/badge/agents-Claude%20%7C%20Codex%20%7C%20Antigravity-orange)
+![License](https://img.shields.io/badge/license-MIT-green)
 ![Version](https://img.shields.io/badge/version-0.1.0-lightgrey)
 
 </div>
@@ -169,3 +170,7 @@ Widget 复用智能体的配对信息，显示时实时更新，隐藏时断开�
 ## 🤝 贡献
 
 欢迎提交 Issue 和 Pull Request。提交前请在真机上跑一遍[测试清单](#-真机测试清单)，并遵守安全约定：**听写结果不得自动发送，权限请求不得自动应答。**
+
+## 📄 许可证
+
+[MIT](LICENSE)

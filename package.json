@@ -1,6 +1,7 @@
 {
   "name": "agent-hud-rokid-glasses",
   "version": "0.1.0",
+  "license": "MIT",
   "description": "Agent HUD client for monochrome Rokid Glasses",
   "main": "app.js"
 }
